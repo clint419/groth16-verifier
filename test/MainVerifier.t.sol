@@ -4,6 +4,7 @@ pragma solidity ^0.8.20;
 import "forge-std/Test.sol";
 import "../src/MainVerifier.sol";
 import "../src/gnark/Groth16Verifier.sol";
+import "../src/Hashes.sol";
 
 contract MainVerifierTest is Test {
     MainVerifier public verifier;
@@ -111,6 +112,7 @@ contract MainVerifierTest is Test {
     function testVerifyProof_Gas_Depth1Merkle() public {
         bytes32 left = bytes32(uint256(1));
         bytes32 right = bytes32(uint256(2));
+        bytes32 root = Hashes.poseidonBN254(left, right);
         
         uint256[8] memory groth16Proof = [uint256(0), 0, 0, 0, 0, 0, 0, 0];
         
@@ -123,7 +125,7 @@ contract MainVerifierTest is Test {
         for (uint256 i = 0; i < 37; i++) {
             publicInputs[i] = i + 1;
         }
-        publicInputs[37] = uint256(left) ^ uint256(right);
+        publicInputs[37] = uint256(root);
 
         uint256 gas = gasleft();
         verifier.verifyProof(groth16Proof, merkleProof, leaf, publicInputs);
@@ -138,9 +140,9 @@ contract MainVerifierTest is Test {
         bytes32 leaf2 = bytes32(uint256(3));
         bytes32 leaf3 = bytes32(uint256(4));
         
-        bytes32 hash0 = bytes32(uint256(leaf0) ^ uint256(leaf1));
-        bytes32 hash1 = bytes32(uint256(leaf2) ^ uint256(leaf3));
-        bytes32 root = bytes32(uint256(hash0) ^ uint256(hash1));
+        bytes32 hash0 = Hashes.poseidonBN254(leaf0, leaf1);
+        bytes32 hash1 = Hashes.poseidonBN254(leaf2, leaf3);
+        bytes32 root = Hashes.poseidonBN254(hash0, hash1);
         
         uint256[8] memory groth16Proof = [uint256(0), 0, 0, 0, 0, 0, 0, 0];
         
@@ -171,14 +173,14 @@ contract MainVerifierTest is Test {
         
         bytes32[4] memory level1;
         for (uint256 i = 0; i < 4; i++) {
-            level1[i] = bytes32(uint256(leaves[2*i]) ^ uint256(leaves[2*i+1]));
+            level1[i] = Hashes.poseidonBN254(leaves[2*i], leaves[2*i+1]);
         }
         
         bytes32[2] memory level2;
-        level2[0] = bytes32(uint256(level1[0]) ^ uint256(level1[1]));
-        level2[1] = bytes32(uint256(level1[2]) ^ uint256(level1[3]));
+        level2[0] = Hashes.poseidonBN254(level1[0], level1[1]);
+        level2[1] = Hashes.poseidonBN254(level1[2], level1[3]);
         
-        bytes32 root = bytes32(uint256(level2[0]) ^ uint256(level2[1]));
+        bytes32 root = Hashes.poseidonBN254(level2[0], level2[1]);
         
         uint256[8] memory groth16Proof = [uint256(0), 0, 0, 0, 0, 0, 0, 0];
         
