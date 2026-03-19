@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "./verifier.sol"; // Groth16 verification contract
+import "./GnarkGroth16Verifier.sol"; // Groth16 verification contract
 import "./MerkleProof.sol"; // Merkle proof verification library
 
 /**
@@ -13,13 +13,13 @@ import "./MerkleProof.sol"; // Merkle proof verification library
  */
 contract MainVerifier {
     // Groth16 verification contract instance
-    Verifier public immutable groth16Verifier;
+    GnarkGroth16Verifier public immutable groth16Verifier;
     
     /**
      * @dev Constructor
      */
     constructor() {
-        groth16Verifier = new Verifier();
+        groth16Verifier = new GnarkGroth16Verifier();
     }
         
     /**
@@ -38,7 +38,7 @@ contract MainVerifier {
     ) external view returns (bool) {
         // Verify Groth16 proof with first 37 inputs
         (bool groth16Valid, ) = address(groth16Verifier).staticcall(abi.encodeWithSelector(
-            Verifier.verifyProof.selector,
+            GnarkGroth16Verifier.verifyProof.selector,
             groth16Proof,
             getCircuitInputs(publicInputs)
         ));

@@ -3,17 +3,17 @@ pragma solidity ^0.8.20;
 
 import "forge-std/Test.sol";
 import "../src/MainVerifier.sol";
-import "../src/verifier.sol";
+import "../src/GnarkGroth16Verifier.sol";
 
 contract MainVerifierTest is Test {
     MainVerifier public verifier;
-    Verifier public groth16Verifier;
+    GnarkGroth16Verifier public groth16Verifier;
 
     event GasSnapshot(string name, uint256 gas);
 
     function setUp() public {
         verifier = new MainVerifier();
-        groth16Verifier = new Verifier();
+        groth16Verifier = new GnarkGroth16Verifier();
     }
 
     function testConstructor() public view {
