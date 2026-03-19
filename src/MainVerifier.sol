@@ -1,20 +1,34 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "./gnark/Groth16Verifier.sol";
+import "./interfaces/IGroth16Verifier.sol";
 import "./MerkleProof.sol";
 
+/// @title Main Verifier
+/// @notice Unified verifier that supports multiple Groth16 implementations via adapters
+/// @dev Uses the adapter pattern to support different verifier implementations:
+///      - GnarkVerifierAdapter (37 public inputs)
+///      - SP1VerifierAdapter (5 public inputs)
+///      - Risc0VerifierAdapter (5 public inputs)
 contract MainVerifier {
     uint256 private constant CIRCUIT_INPUT_COUNT = 37;
     uint256 private constant MERKLE_ROOT_INDEX = 37;
     uint256 private constant BN254_SCALAR_FIELD = 0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001;
 
-    Groth16Verifier public immutable groth16Verifier;
+    IGroth16Verifier public immutable groth16Verifier;
 
-    constructor() {
-        groth16Verifier = new Groth16Verifier();
+    /// @notice Constructor
+    /// @param _groth16Verifier Address of the adapter contract implementing IGroth16Verifier
+    constructor(address _groth16Verifier) {
+        groth16Verifier = IGroth16Verifier(_groth16Verifier);
     }
 
+    /// @notice Verify a Groth16 proof
+    /// @param groth16Proof The proof in unified format (uint256[8])
+    /// @param merkleProof Merkle proof for the leaf
+    /// @param leaf The leaf hash
+    /// @param publicInputs All public inputs (38 elements, index 37 is merkle root)
+    /// @return True if the proof is valid, false otherwise
     function verifyProof(
         uint256[8] calldata groth16Proof,
         bytes32[] calldata merkleProof,
@@ -33,11 +47,12 @@ contract MainVerifier {
 
         uint256[37] memory circuitInputs = _slicePublicInputs(publicInputs);
 
-        (bool success, ) = address(groth16Verifier).staticcall(
-            abi.encodeWithSelector(Groth16Verifier.verifyProof.selector, groth16Proof, circuitInputs)
-        );
+        uint256[] memory inputsArray = new uint256[](CIRCUIT_INPUT_COUNT);
+        for (uint256 i = 0; i < CIRCUIT_INPUT_COUNT; i++) {
+            inputsArray[i] = circuitInputs[i];
+        }
 
-        return success;
+        return groth16Verifier.verifyProof(groth16Proof, inputsArray);
     }
 
     function _arePublicInputsValid(uint256[38] calldata publicInputs) private view returns (bool) {
